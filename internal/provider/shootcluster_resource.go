@@ -2223,14 +2223,7 @@ func (r *shootClusterResource) Read(ctx context.Context, req resource.ReadReques
 	state.ProviderDetails.RouterId = types.StringValue(shootResponse.Spec.Provider.InfrastructureConfig.Networks.Router.Id)
 	state.ProviderDetails.WorkerCidr = types.StringValue(shootResponse.Spec.Provider.InfrastructureConfig.Networks.WorkersCIDR)
 
-	var workerGroups []attr.Value
-	for _, group := range state.ProviderDetails.WorkerGroups.Elements() {
-		objVal, diags := types.ObjectValueFrom(ctx, workerGroupModelAttrTypesV1(), group)
-		resp.Diagnostics.Append(diags...)
-		workerGroups = append(workerGroups, objVal)
-	}
-
-	state.ProviderDetails.WorkerGroups, diags = types.ListValueFrom(ctx, types.ObjectType{AttrTypes: workerGroupModelAttrTypesV1()}, workerGroups)
+	state.ProviderDetails.WorkerGroups, diags = refreshWorkerGroups(ctx, state.ProviderDetails.WorkerGroups, shootResponse.Spec.Provider.Workers)
 	resp.Diagnostics.Append(diags...)
 	if resp.Diagnostics.HasError() {
 		return
